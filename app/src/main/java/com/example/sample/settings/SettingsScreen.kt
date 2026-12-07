@@ -18,22 +18,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.NoEncryption
 import androidx.compose.material.icons.filled.PhonelinkLock
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
+import com.example.sample.common.AppMessages
+import com.example.sample.common.VaultAlertDialog
+import com.example.sample.common.VaultDialogText
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,22 +49,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sample.navigation.Destinations
 import com.example.sample.navigation.LocalBackStack
-import com.example.sample.security.BiometricAvailabilityChecker
+import com.example.sample.security.VaultWiper
 import com.example.sample.security.data.AppLockRepository
 import com.example.sample.security.data.UnlockMethod
-import com.example.sample.security.ui.BiometricUnlockScreen
-import com.example.sample.security.ui.PinSetupFlow
 import com.example.sample.security.ui.VaultBackground
+import com.example.sample.security.ui.VaultRed
 import com.example.sample.security.ui.VaultNavy
 import com.example.sample.security.ui.VaultSecondary
 import com.example.sample.security.ui.VaultText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import java.util.concurrent.TimeUnit
 
 @Composable
-fun SettingsScreen(repository: AppLockRepository = koinInject()) {
+fun SettingsScreen(
+    repository: AppLockRepository = koinInject(),
+    wiper: VaultWiper = koinInject(),
+) {
     val backStack = LocalBackStack.current
+    val scope = rememberCoroutineScope()
     val method = repository.unlockMethod()
+    var lockMinutes by remember { mutableStateOf(repository.autoLockMinutes()) }
+    var showLockChoices by remember { mutableStateOf(false) }
+    var showDeleteAll by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -72,11 +84,39 @@ fun SettingsScreen(repository: AppLockRepository = koinInject()) {
     ) {
         SectionLabel("SECURITY")
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Color.White) {
+            Column {
+                SettingsRow(
+                    icon = Icons.Default.PhonelinkLock,
+                    title = "Unlock",
+                    subtitle = unlockStatus(method),
+                    onClick = { backStack.add(Destinations.Unlock) },
+                )
+                if (method == UnlockMethod.PIN) {
+                    HorizontalDivider(color = Color(0xFFEEF1F6))
+                    SettingsRow(
+                        icon = Icons.Default.Pin,
+                        title = "Change vault PIN",
+                        subtitle = pinUpdatedLabel(repository.pinChangedAt()),
+                        onClick = { backStack.add(Destinations.ChangePin) },
+                    )
+                }
+                HorizontalDivider(color = Color(0xFFEEF1F6))
+                SettingsRow(
+                    icon = Icons.Default.Timer,
+                    title = "Auto-lock",
+                    subtitle = autoLockLabel(lockMinutes),
+                    onClick = { showLockChoices = true },
+                )
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        SectionLabel("DATA")
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Color.White) {
             SettingsRow(
-                icon = Icons.Default.PhonelinkLock,
-                title = "Unlock",
-                subtitle = unlockStatus(method),
-                onClick = { backStack.add(Destinations.Unlock) },
+                icon = Icons.Default.DeleteForever,
+                title = "Delete all vault data",
+                subtitle = "Documents, passwords, and family",
+                onClick = { showDeleteAll = true },
             )
         }
         Spacer(Modifier.height(22.dp))
@@ -103,6 +143,47 @@ fun SettingsScreen(repository: AppLockRepository = koinInject()) {
         VersionFooter()
         Spacer(Modifier.height(14.dp))
     }
+
+    if (showLockChoices) {
+        VaultAlertDialog(
+            onDismissRequest = { showLockChoices = false },
+            title = "Lock the vault after",
+            confirmText = null,
+            onConfirm = {},
+            onDismiss = { showLockChoices = false },
+            body = {
+                VaultDialogText(
+                    "When you leave the app, the vault stays unlocked for this long. After that it locks and you must unlock again.",
+                )
+                Spacer(Modifier.height(12.dp))
+                listOf(0, 1, 5).forEach { minutes ->
+                    TextButton(onClick = {
+                        repository.setAutoLockMinutes(minutes)
+                        lockMinutes = minutes
+                        showLockChoices = false
+                    }) { Text(autoLockLabel(minutes)) }
+                }
+            },
+        )
+    }
+
+    if (showDeleteAll) {
+        VaultAlertDialog(
+            onDismissRequest = { showDeleteAll = false },
+            title = "Delete vault data?",
+            text = "Documents, passwords, and family members are removed from this phone. Your PIN and unlock method stay. This cannot be undone.",
+            confirmText = "Delete all",
+            confirmColor = VaultRed,
+            onConfirm = {
+                showDeleteAll = false
+                scope.launch {
+                    withContext(Dispatchers.IO) { wiper.wipe() }
+                    AppMessages.show("All the data is deleted")
+                }
+            },
+            onDismiss = { showDeleteAll = false },
+        )
+    }
 }
 
 @Composable
@@ -122,7 +203,9 @@ internal fun SettingsRow(
         Surface(Modifier.size(42.dp), shape = RoundedCornerShape(12.dp), color = Color(0xFFF3F6FB)) {
             Icon(icon, null, Modifier.padding(10.dp), tint = VaultNavy)
         }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        Column(Modifier
+            .weight(1f)
+            .padding(horizontal = 12.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold, color = VaultText, fontSize = 16.sp)
             Text(subtitle, color = VaultSecondary, fontSize = 13.sp)
         }
@@ -164,12 +247,21 @@ private fun VersionFooter() {
         fontWeight = FontWeight.Medium,
     )
     Text(
-        "Vault data stays on this device",
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        "Vault data stays on this phone. Lose or wipe this phone and the vault is gone.",
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, start = 12.dp, end = 12.dp),
         textAlign = TextAlign.Center,
         color = VaultSecondary,
         fontSize = 13.sp,
+        lineHeight = 18.sp,
     )
+}
+
+internal fun autoLockLabel(minutes: Int): String = when (minutes) {
+    0 -> "Immediately"
+    1 -> "After 1 minute"
+    else -> "After 5 minutes"
 }
 
 internal fun unlockStatus(method: UnlockMethod): String = when (method) {

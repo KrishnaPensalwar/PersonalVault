@@ -29,6 +29,13 @@ class AppLockViewModel(
         evaluateLockState()
     }
 
+    /** Wipe removed the in-memory key while this screen still said unlocked. */
+    fun onVaultKeyMissing() {
+        if (_lockState.value is LockScreenState.Unlocked && !VaultSession.isOpen()) {
+            evaluateLockState()
+        }
+    }
+
     /** Called when the hosting lifecycle re-enters the foreground. */
     fun onAppForegrounded() {
         if (AppBackgroundTracker.consumeShouldLock()) {
@@ -42,6 +49,11 @@ class AppLockViewModel(
     fun biometricEnrollCipher(): Cipher? = repository.biometricEnrollCipher()
 
     fun allowsDeviceCredential(): Boolean = repository.unlockMethod() != UnlockMethod.PIN
+
+    /** Phone has a screen lock and no strong biometric. Prompt must be the system credential sheet. */
+    fun deviceCredentialOnly(): Boolean = biometricChecker.status() == DeviceAuthStatus.DEVICE_CREDENTIAL
+
+    fun needsDeviceLockSetup(): Boolean = biometricChecker.status() == DeviceAuthStatus.NONE_ENROLLED
 
     fun onBiometricUnlock(cipher: Cipher?) {
         if (cipher != null && repository.completeBiometricUnlock(cipher)) {
@@ -89,7 +101,12 @@ class AppLockViewModel(
 
     fun onChooseDevice() {
         if (!biometricChecker.isAvailable()) {
-            _lockState.update { LockScreenState.ChooseUnlock("Set a screen lock or fingerprint on this phone first.") }
+            val message = if (biometricChecker.status() == DeviceAuthStatus.NONE_ENROLLED) {
+                "Set a screen lock on this phone. Fingerprint is optional."
+            } else {
+                "This phone cannot use a biometric or device credential."
+            }
+            _lockState.update { LockScreenState.ChooseUnlock(message) }
             return
         }
         if (!repository.prepareDeviceLock()) {
@@ -154,7 +171,7 @@ class AppLockViewModel(
         viewModelScope.launch(Dispatchers.Default) {
             if (repository.verifyPin(pin)) {
                 repository.clearPinFailures()
-                afterSecretInstalled()
+                _lockState.update { LockScreenState.PinSuccess }
             } else {
                 val attempts = repository.registerFailedPin()
                 val until = repository.pinLockedUntil()
@@ -167,6 +184,12 @@ class AppLockViewModel(
                     LockScreenState.PinEntry(error, attempts, until)
                 }
             }
+        }
+    }
+
+    fun onPinSuccessFinished() {
+        if (_lockState.value is LockScreenState.PinSuccess) {
+            afterSecretInstalled()
         }
     }
 

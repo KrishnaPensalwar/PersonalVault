@@ -1,5 +1,8 @@
 package com.example.sample.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,8 +14,8 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.sample.common.VaultSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,6 +40,7 @@ import com.example.sample.settings.PrivacyScreen
 import com.example.sample.settings.SettingsScreen
 import com.example.sample.settings.TermsScreen
 import com.example.sample.settings.UnlockScreen
+import com.example.sample.storage.documentsListingScreen.AddDocumentScreen
 import com.example.sample.storage.documentsListingScreen.StorageScreen
 
 @Composable
@@ -63,7 +67,7 @@ fun AppNavigation(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { VaultSnackbarHost(snackbarHostState) },
         modifier = Modifier.fillMaxSize(),
         topBar = {
             AppTopBar(
@@ -95,6 +99,9 @@ fun AppNavigation(
                 backStack = backStack,
                 modifier = modifier.padding(innerPadding),
                 onBack = { popBack() },
+                transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                 entryProvider = entryProvider {
 
 //                    entry<Destinations.Dashboard> {
@@ -124,6 +131,12 @@ fun AppNavigation(
                     entry<Destinations.FamilyMemberProfile> { dest ->
                         CompositionLocalProvider(LocalCurrentDestination provides dest) {
                             FamilyMemberProfileScreen(memberId = dest.memberId)
+                        }
+                    }
+
+                    entry<Destinations.AddDocument> { dest ->
+                        CompositionLocalProvider(LocalCurrentDestination provides dest) {
+                            AddDocumentScreen(familyMemberId = dest.familyMemberId)
                         }
                     }
 

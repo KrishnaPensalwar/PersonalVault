@@ -3,7 +3,9 @@ package com.example.sample.security.data
 import com.example.sample.security.AndroidDekKeystore
 import com.example.sample.security.PinHasher
 import com.example.sample.security.SecureStorageManager
+import com.example.sample.security.AppLockConfig
 import com.example.sample.security.VaultCrypto
+import kotlin.time.Duration.Companion.minutes
 import com.example.sample.security.VaultSession
 import com.example.sample.security.constantTimeEquals
 import java.security.MessageDigest
@@ -15,6 +17,10 @@ class AppLockRepositoryImpl(
     private val keystore: AndroidDekKeystore? = null,
     private val onKeyInstalled: () -> Unit = {},
 ) : AppLockRepository {
+
+    init {
+        AppLockConfig.backgroundLockTimeout = autoLockMinutes().minutes
+    }
 
     override fun isPinSetupComplete(): Boolean =
         storageManager.contains(KEY_PIN_WRAP) || storageManager.contains(KEY_PIN_HASH)
@@ -161,6 +167,29 @@ class AppLockRepositoryImpl(
         return biometricEnrollCipher() != null || hasBiometricWrap()
     }
 
+    override fun autoLockMinutes(): Int {
+        val stored = storageManager.getInt(KEY_AUTO_LOCK, 5)
+        return if (stored in AUTO_LOCK_CHOICES) stored else 5
+    }
+
+    override fun setAutoLockMinutes(minutes: Int) {
+        val choice = if (minutes in AUTO_LOCK_CHOICES) minutes else 5
+        storageManager.storeInt(KEY_AUTO_LOCK, choice)
+        AppLockConfig.backgroundLockTimeout = choice.minutes
+    }
+
+    override fun wipeLock() {
+        listOf(
+            KEY_PIN_WRAP, KEY_PIN_HASH, KEY_PIN_SALT, KEY_PIN_ITERATIONS, KEY_PIN_CHANGED_AT,
+            KEY_RECOVERY_WRAP, KEY_RECOVERY_HASH, KEY_RECOVERY_SALT, KEY_RECOVERY_ITERATIONS,
+            KEY_RECOVERY_QUESTION_ID, KEY_BIO_WRAP, KEY_BIO_ONLY, KEY_OPEN_WRAP, KEY_METHOD,
+            KEY_FAILED_ATTEMPTS, KEY_LOCKED_UNTIL, KEY_RECOVERY_FAILED, KEY_RECOVERY_LOCKED_UNTIL,
+            KEY_AUTO_LOCK,
+        ).forEach(storageManager::remove)
+        AppLockConfig.backgroundLockTimeout = 5.minutes
+        VaultSession.clear()
+    }
+
     override fun wrapCurrentKeyWithPin(pin: String, recoveryQuestionId: Int, recoveryAnswer: String): Boolean {
         if (!VaultSession.isOpen()) return false
         val dek = VaultSession.require()
@@ -301,6 +330,8 @@ class AppLockRepositoryImpl(
         const val KEY_BIO_WRAP = "bio_wrap"
         const val KEY_OPEN_WRAP = "open_wrap"
         const val KEY_METHOD = "unlock_method"
+        const val KEY_AUTO_LOCK = "auto_lock_minutes"
+        val AUTO_LOCK_CHOICES = setOf(0, 1, 5)
         const val KEY_FAILED_ATTEMPTS = "pin_failed_attempts"
         const val KEY_LOCKED_UNTIL = "pin_locked_until"
         const val KEY_RECOVERY_FAILED = "recovery_failed_attempts"

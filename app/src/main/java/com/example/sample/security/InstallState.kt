@@ -12,6 +12,10 @@ class InstallState(context: Context) {
         prefs.edit().putBoolean(KEY, true).apply()
     }
 
+    fun clear() {
+        prefs.edit().clear().commit()
+    }
+
     private companion object {
         const val FILE = "install_state"
         const val KEY = "welcome_seen"

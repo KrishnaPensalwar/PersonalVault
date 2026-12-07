@@ -31,13 +31,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.sample.common.VaultSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.sample.common.EmptyState
+import com.example.sample.common.VaultAlertDialog
 import com.example.sample.common.ErrorState
 import com.example.sample.common.LoadingState
 import com.example.sample.navigation.Destinations
@@ -124,25 +124,13 @@ fun PasswordScreen(
                 } else {
                     state.passwords
                 }
-                if (state.passwords.isEmpty()) {
-                    val currentFilter = filter
-                    val emptyTitle = when (currentFilter) {
-                        is PasswordListFilter.Favourites -> "No favourites yet"
-                        is PasswordListFilter.Category -> "No ${currentFilter.name} passwords"
-                        is PasswordListFilter.All -> "No passwords yet"
-                    }
-                    val emptyDesc = when (currentFilter) {
-                        is PasswordListFilter.Favourites -> "Mark a password as favourite to see it here"
-                        is PasswordListFilter.Category -> "No passwords saved under ${currentFilter.name}"
-                        is PasswordListFilter.All -> "Tap + to add your first password"
-                    }
+                if (state.totalCount == 0) {
                     EmptyState(
-                        title = emptyTitle,
-                        description = emptyDesc,
+                        title = "No passwords yet",
+                        description = "Tap + to add your first password",
                         image = Icons.Default.Lock,
                     )
-
-                }
+                } else {
                 LazyColumn(
                     contentPadding = PaddingValues(
                         start = 16.dp,
@@ -164,17 +152,28 @@ fun PasswordScreen(
                         )
                     }
 
-                    if (shown.isNotEmpty()) {
+                    item {
+                        SearchField(
+                            query = searchQuery,
+                            total = state.totalCount,
+                            onQueryChange = viewModel::onSearchQueryChanged,
+                        )
+                    }
+                    if (shown.isEmpty()) {
                         item {
-                            SearchField(
-                                query = searchQuery,
-                                total = state.totalCount,
-                                onQueryChange = viewModel::onSearchQueryChanged,
+                            EmptyState(
+                                title = "No matching passwords",
+                                description = "Try a different name or category",
+                                image = Icons.Default.Lock,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 24.dp),
                             )
                         }
+                    } else {
                         item {
                             CredentialsHeader(
-                                count = state.totalCount,
+                                count = shown.size,
                                 sortAz = sortAz,
                                 onToggleSort = { sortAz = !sortAz },
                             )
@@ -193,6 +192,7 @@ fun PasswordScreen(
                         }
                     }
                 }
+                }
             }
         }
 
@@ -208,27 +208,26 @@ fun PasswordScreen(
             Icon(Icons.Default.Add, contentDescription = "Add password")
         }
 
-        SnackbarHost(
+        VaultSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 
     pendingDeleteId?.let { id ->
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { pendingDeleteId = null },
-            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Heart) },
-            title = { Text("Delete Password?") },
-            text = { Text("This action cannot be undone. Long-press a card to delete.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.onDeletePassword(id)
-                    pendingDeleteId = null
-                }) { Text("Delete", color = Heart) }
+            icon = Icons.Default.Delete,
+            iconTint = Heart,
+            title = "Delete Password?",
+            text = "This action cannot be undone. Long-press a card to delete.",
+            confirmText = "Delete",
+            confirmColor = Heart,
+            onConfirm = {
+                viewModel.onDeletePassword(id)
+                pendingDeleteId = null
             },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteId = null }) { Text("Cancel") }
-            },
+            onDismiss = { pendingDeleteId = null },
         )
     }
 }

@@ -28,7 +28,10 @@ fun BiometricUnlockScreen(
     cipher: Cipher?,
     enroll: Boolean,
     allowDeviceCredential: Boolean,
+    /** True when the device has a screen lock and no enrolled strong biometric. */
+    credentialOnly: Boolean = false,
     dismissOnCancel: Boolean = false,
+    onSetupLock: () -> Unit = {},
     onAuthorized: (Cipher?) -> Unit,
     onCancel: () -> Unit = {},
     onError: (String) -> Unit,
@@ -46,14 +49,19 @@ fun BiometricUnlockScreen(
         val executor = ContextCompat.getMainExecutor(activity)
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                onAuthorized(result.cryptoObject?.cipher)
+                onAuthorized(result.cryptoObject?.cipher ?: cipher)
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 val cancelled = errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
                     errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
                     errorCode == BiometricPrompt.ERROR_CANCELED
-                if (cancelled) {
+                val noLock = errorCode == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL ||
+                    errorCode == BiometricPrompt.ERROR_NO_BIOMETRICS
+                if (noLock) {
+                    promptOpen = false
+                    onSetupLock()
+                } else if (cancelled) {
                     promptOpen = false
                     if (dismissOnCancel) onCancel()
                 } else {
@@ -62,16 +70,37 @@ fun BiometricUnlockScreen(
             }
         }
         val prompt = BiometricPrompt(activity, executor, callback)
+        val subtitle = when {
+            credentialOnly -> "Confirm the phone PIN, pattern, or password"
+            enroll -> "Biometric or phone lock wraps the vault key"
+            else -> "Fingerprint, or the phone PIN, unwraps the vault key"
+        }
         val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(if (enroll) "Protect vault key" else "Unlock vault")
-            .setSubtitle(if (enroll) "Biometric unlock wraps the vault key" else "Authentication unwraps the vault key")
-        if (allowDeviceCredential && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            builder.setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
+            .setSubtitle(subtitle)
+        val useCredential = allowDeviceCredential || credentialOnly
+        // Device credential cannot share a negative button, and before API 30 it cannot use a CryptoObject.
+        val cryptoOnCredential = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        if (useCredential && cryptoOnCredential) {
+            val authenticators = if (credentialOnly) {
+                DEVICE_CREDENTIAL
+            } else {
+                BIOMETRIC_STRONG or DEVICE_CREDENTIAL
+            }
+            builder.setAllowedAuthenticators(authenticators)
+        } else if (useCredential) {
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
         } else {
             builder.setAllowedAuthenticators(BIOMETRIC_STRONG)
-            builder.setNegativeButtonText(if (allowDeviceCredential) "Cancel" else "Use vault PIN")
+            builder.setNegativeButtonText("Use vault PIN")
         }
-        prompt.authenticate(builder.build(), BiometricPrompt.CryptoObject(cipher))
+        val info = builder.build()
+        if (useCredential && !cryptoOnCredential) {
+            prompt.authenticate(info)
+        } else {
+            prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+        }
     }
 
     Box(Modifier.fillMaxSize().background(VaultBackground), contentAlignment = Alignment.Center) {

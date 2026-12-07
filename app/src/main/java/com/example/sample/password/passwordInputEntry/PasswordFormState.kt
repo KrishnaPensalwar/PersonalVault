@@ -7,7 +7,7 @@ data class PasswordFormState(
     val password: String = "",
     val websiteUrl: String = "",
     val notes: String = "",
-    val category: String = "Work",
+    val category: String = "Other",
     val isFavorite: Boolean = false,
     // ── Validation errors ────────────────────────────────────────────────────
     val titleError: String? = null,
@@ -19,8 +19,8 @@ data class PasswordFormState(
     val isEditMode: Boolean = false,
 ) {
     val isValid: Boolean
-        get() = titleError == null && usernameError == null && passwordError == null
-                && title.isNotBlank() && username.isNotBlank() && password.isNotBlank()
+        get() = titleError == null && passwordError == null
+                && title.isNotBlank() && password.isNotBlank()
 }
 
 sealed interface PasswordFormEvent {

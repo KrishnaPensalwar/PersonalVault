@@ -20,6 +20,7 @@ sealed interface Destinations : NavKey {
             is PasswordForm -> if (passwordId == null) "Add Password" else "Edit Password"
             is PasswordDetail -> "Password Detail"
             is FamilyMemberProfile -> "Member Profile"
+            is AddDocument -> "Add Document"
             is Settings -> "Settings"
             is ChangePin -> "Change Vault PIN"
             is Unlock -> "Unlock Method"
@@ -74,6 +75,12 @@ sealed interface Destinations : NavKey {
     /**
      * Profile screen for an individual family member.
      */
+    @Serializable
+    data class AddDocument(val familyMemberId: String? = null) : Destinations {
+        override val showBottomBar: Boolean
+            get() = false
+    }
+
     @Serializable
     data class FamilyMemberProfile(val memberId: String) : Destinations {
         override val showBottomBar: Boolean

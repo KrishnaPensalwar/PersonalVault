@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vaulet.app.R
@@ -52,6 +53,11 @@ private enum class UnlockChoice { DEVICE, PIN, NONE }
 private val ChoiceBlue = Color(0xFF1D4ED8)
 private val ChoiceTitle = Color(0xFF0B1F44)
 
+@Preview
+@Composable
+fun prev(){
+    ChooseUnlockScreen(error = null, onDevice = {}, onPin = {}, onNone = {})
+}
 @Composable
 fun ChooseUnlockScreen(
     error: String?,
@@ -65,114 +71,123 @@ fun ChooseUnlockScreen(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFFF7FBFF), Color(0xFFEAF2FF)))),
     ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-    ) {
-        Surface(shape = RoundedCornerShape(50), color = Color(0xFFE7F0FF)) {
-            Text(
-                "STEP 1 OF 2",
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                color = ChoiceBlue,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.Top) {
-            Text(
-                "How should this vault open?",
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-                color = ChoiceTitle,
-                lineHeight = 36.sp,
-                modifier = Modifier.weight(1f),
-            )
-            Image(
-                painterResource(R.drawable.ic_vault_shield),
-                contentDescription = null,
-                modifier = Modifier.size(108.dp),
-                contentScale = ContentScale.Fit,
-            )
-        }
-        Text(
-            "You can change this later in Settings.",
-            color = Color(0xFF6B7280),
-            fontSize = 15.sp,
-        )
-        Spacer(Modifier.height(14.dp))
-        Box(
+        Column(
             Modifier
-                .width(72.dp)
-                .height(4.dp)
-                .clip(RoundedCornerShape(50))
-                .background(ChoiceBlue),
-        )
-        Spacer(Modifier.height(18.dp))
-        ChoiceCard(
-            selected = choice == UnlockChoice.DEVICE,
-            icon = Icons.Default.Fingerprint,
-            title = "Use this phone's lock",
-            body = "Fingerprint or the phone PIN unwraps the vault key.",
-            badge = "Recommended",
-            onClick = { choice = UnlockChoice.DEVICE },
-        )
-        Spacer(Modifier.height(10.dp))
-        ChoiceCard(
-            selected = choice == UnlockChoice.PIN,
-            icon = Icons.Default.GridView,
-            title = "Create a custom vault PIN",
-            body = "A 6-digit PIN and a recovery passphrase, separate from the phone lock.",
-            badge = null,
-            onClick = { choice = UnlockChoice.PIN },
-        )
-        Spacer(Modifier.height(10.dp))
-        ChoiceCard(
-            selected = choice == UnlockChoice.NONE,
-            icon = Icons.Default.Lock,
-            title = "No lock",
-            body = "The vault opens without a fingerprint, phone PIN, or vault PIN.",
-            badge = null,
-            onClick = { choice = UnlockChoice.NONE },
-        )
-        if (choice == UnlockChoice.NONE) {
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+        ) {
+            Surface(shape = RoundedCornerShape(50), color = Color(0xFFE7F0FF)) {
+                Text(
+                    "STEP 1 OF 2",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = ChoiceBlue,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    "How should this vault open?",
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ChoiceTitle,
+                    lineHeight = 36.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Image(
+                    painterResource(R.drawable.ic_vault_shield),
+                    contentDescription = null,
+                    modifier = Modifier.size(108.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            Text(
+                "You can change this later in Settings.",
+                color = Color(0xFF6B7280),
+                fontSize = 15.sp,
+            )
+            Spacer(Modifier.height(14.dp))
+            Box(
+                Modifier
+                    .width(72.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ChoiceBlue),
+            )
+            Spacer(Modifier.height(18.dp))
+            ChoiceCard(
+                selected = choice == UnlockChoice.DEVICE,
+                icon = Icons.Default.Fingerprint,
+                title = "Use this phone's lock",
+                body = "Fingerprint or the phone PIN unwraps the vault key.",
+                badge = "Recommended",
+                onClick = { choice = UnlockChoice.DEVICE },
+            )
             Spacer(Modifier.height(10.dp))
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(0xFFFFE8E6)) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Warning, null, tint = VaultRed)
-                    Text(
-                        "Anyone who can open the app can read the vault. Do not use this on a shared phone.",
-                        color = VaultRed,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+            ChoiceCard(
+                selected = choice == UnlockChoice.PIN,
+                icon = Icons.Default.GridView,
+                title = "Create a custom vault PIN",
+                body = "A 6-digit PIN and a recovery passphrase, separate from the phone lock.",
+                badge = null,
+                onClick = { choice = UnlockChoice.PIN },
+            )
+            Spacer(Modifier.height(10.dp))
+            ChoiceCard(
+                selected = choice == UnlockChoice.NONE,
+                icon = Icons.Default.Lock,
+                title = "No lock",
+                body = "The vault opens without a fingerprint, phone PIN, or vault PIN.",
+                badge = null,
+                onClick = { choice = UnlockChoice.NONE },
+            )
+            if (choice == UnlockChoice.NONE) {
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFFFE8E6)
+                ) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Warning, null, tint = VaultRed)
+                        Text(
+                            "Anyone who can open the app can read the vault. Do not use this on a shared phone.",
+                            color = VaultRed,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
                 }
             }
+            error?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, color = VaultRed, fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(22.dp))
+            Button(
+                onClick = {
+                    when (choice) {
+                        UnlockChoice.DEVICE -> onDevice()
+                        UnlockChoice.PIN -> onPin()
+                        UnlockChoice.NONE -> onNone()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ChoiceBlue,
+                    contentColor = Color.White
+                ),
+            ) {
+                Text("Continue", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(18.dp))
+            }
         }
-        error?.let {
-            Spacer(Modifier.height(10.dp))
-            Text(it, color = VaultRed, fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(22.dp))
-        Button(
-            onClick = {
-                when (choice) {
-                    UnlockChoice.DEVICE -> onDevice()
-                    UnlockChoice.PIN -> onPin()
-                    UnlockChoice.NONE -> onNone()
-                }
-            },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(28.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = ChoiceBlue, contentColor = Color.White),
-        ) {
-            Text("Continue", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(18.dp))
-        }
-    }
     }
 }
 
@@ -206,23 +221,42 @@ private fun ChoiceCard(
             ) {
                 Icon(icon, null, tint = ChoiceBlue, modifier = Modifier.size(22.dp))
             }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, fontWeight = FontWeight.Bold, color = ChoiceTitle, fontSize = 15.sp)
-                    if (badge != null) {
-                        Spacer(Modifier.width(8.dp))
-                        Surface(shape = RoundedCornerShape(50), color = Color(0xFFE5F8EC)) {
-                            Row(
-                                Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text("✓ ", color = Color(0xFF128A3E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text(badge, color = Color(0xFF128A3E), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            }
+            Column(Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+            ) {
+                if (badge != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Surface(shape = RoundedCornerShape(50), color = Color(0xFFE5F8EC)) {
+                        Row(
+                            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "✓ ",
+                                color = Color(0xFF128A3E),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                badge,
+                                color = Color(0xFF128A3E),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
-                Text(body, color = Color(0xFF6B7280), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
+                Spacer(Modifier.height(8.dp))
+
+                Text(title, fontWeight = FontWeight.Bold, color = ChoiceTitle, fontSize = 15.sp)
+                Text(
+                    body,
+                    color = Color(0xFF6B7280),
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
             }
             BoxRadio(selected)
         }
@@ -239,7 +273,10 @@ private fun BoxRadio(selected: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
-            Box(Modifier.size(12.dp).clip(CircleShape).background(ChoiceBlue))
+            Box(Modifier
+                .size(12.dp)
+                .clip(CircleShape)
+                .background(ChoiceBlue))
         }
     }
 }

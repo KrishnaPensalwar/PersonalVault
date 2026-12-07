@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import com.example.sample.storage.formatFileSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +52,7 @@ fun UnsupportedDocViewer(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Type: ${doc.mimeType ?: "Unknown"} • Size: %.2f KB".format(doc.sizeBytes / 1024.0),
+            text = "Type: ${doc.mimeType ?: "Unknown"} • Size: ${formatFileSize(doc.sizeBytes)}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

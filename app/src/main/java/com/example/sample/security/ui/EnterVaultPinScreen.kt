@@ -101,11 +101,11 @@ fun EnterVaultPinScreen(
             onBiometric = onBiometric,
         )
         Spacer(Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Security, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Zero-knowledge", color = scheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        }
+//        Row(verticalAlignment = Alignment.CenterVertically) {
+//            Icon(Icons.Default.Security, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+//            Spacer(Modifier.width(6.dp))
+//            Text("Zero-knowledge", color = scheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+//        }
         Text(
             "PIN hash stays on this phone. Nothing is sent out to unlock the vault.",
             color = scheme.onSurfaceVariant,

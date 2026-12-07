@@ -24,7 +24,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PhonelinkLock
-import androidx.compose.material3.AlertDialog
+import com.example.sample.common.VaultAlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -49,7 +49,9 @@ import androidx.compose.ui.unit.sp
 import com.example.sample.navigation.Destinations
 import com.example.sample.navigation.LocalBackStack
 import com.example.sample.navigation.SetTopBar
+import androidx.compose.ui.platform.LocalContext
 import com.example.sample.security.BiometricAvailabilityChecker
+import com.example.sample.security.DeviceAuthStatus
 import com.example.sample.security.data.AppLockRepository
 import com.example.sample.security.data.UnlockMethod
 import com.example.sample.security.ui.BiometricUnlockScreen
@@ -67,6 +69,7 @@ fun UnlockScreen(
     biometric: BiometricAvailabilityChecker = koinInject(),
 ) {
     val backStack = LocalBackStack.current
+    val context = LocalContext.current
     var method by remember { mutableStateOf(repository.unlockMethod()) }
     var enrolling by remember { mutableStateOf(false) }
     var creatingPin by remember { mutableStateOf(false) }
@@ -99,7 +102,9 @@ fun UnlockScreen(
             cipher = repository.biometricEnrollCipher(),
             enroll = true,
             allowDeviceCredential = true,
+            credentialOnly = biometric.status() == DeviceAuthStatus.DEVICE_CREDENTIAL,
             dismissOnCancel = true,
+            onSetupLock = { context.startActivity(biometric.enrollIntent()) },
             onCancel = {
                 repository.setUnlockMethod(methodBeforeEnroll)
                 method = methodBeforeEnroll
@@ -144,8 +149,11 @@ fun UnlockScreen(
             subtitle = "Fingerprint or device PIN",
             onClick = {
                 if (method == UnlockMethod.DEVICE) return@UnlockChoiceCard
-                if (!biometric.isAvailable()) {
-                    message = "Set a screen lock or fingerprint on this phone first."
+                if (biometric.status() == DeviceAuthStatus.NONE_ENROLLED) {
+                    message = "Set a screen lock on this phone. Fingerprint is optional."
+                    context.startActivity(biometric.enrollIntent())
+                } else if (!biometric.isAvailable()) {
+                    message = "This phone cannot use a biometric or device credential."
                 } else {
                     methodBeforeEnroll = method
                     repository.setUnlockMethod(UnlockMethod.DEVICE)
@@ -177,36 +185,36 @@ fun UnlockScreen(
             subtitle = "Open without authentication",
             onClick = { if (method != UnlockMethod.NONE) confirmNone = true },
         )
-        if (method == UnlockMethod.PIN && hasPin) {
-            Spacer(Modifier.height(18.dp))
-            HorizontalDivider(color = Color(0xFFE3E8F0))
-            Spacer(Modifier.height(14.dp))
-            Text(
-                "Vault PIN Settings",
-                color = VaultSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(Modifier.height(10.dp))
-            Surface(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { backStack.add(Destinations.ChangePin) },
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                shadowElevation = 1.dp,
-            ) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    UnlockIconTile(icon = Icons.Default.Key, mark = null)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text("Change vault PIN", fontWeight = FontWeight.Bold, color = VaultText, fontSize = 16.sp)
-                        Text("Update your existing PIN", color = VaultSecondary, fontSize = 13.sp)
-                    }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFFB7C0CE))
-                }
-            }
-        }
+//        if (method == UnlockMethod.PIN && hasPin) {
+//            Spacer(Modifier.height(18.dp))
+//            HorizontalDivider(color = Color(0xFFE3E8F0))
+//            Spacer(Modifier.height(14.dp))
+//            Text(
+//                "Vault PIN Settings",
+//                color = VaultSecondary,
+//                fontSize = 13.sp,
+//                fontWeight = FontWeight.Medium,
+//            )
+//            Spacer(Modifier.height(10.dp))
+//            Surface(
+//                Modifier
+//                    .fillMaxWidth()
+//                    .clip(RoundedCornerShape(16.dp))
+//                    .clickable { backStack.add(Destinations.ChangePin) },
+//                shape = RoundedCornerShape(16.dp),
+//                color = Color.White,
+//                shadowElevation = 1.dp,
+//            ) {
+//                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+//                    UnlockIconTile(icon = Icons.Default.Key, mark = null)
+//                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+//                        Text("Change vault PIN", fontWeight = FontWeight.Bold, color = VaultText, fontSize = 16.sp)
+//                        Text("Update your existing PIN", color = VaultSecondary, fontSize = 13.sp)
+//                    }
+//                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFFB7C0CE))
+//                }
+//            }
+//        }
         Spacer(Modifier.height(14.dp))
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Color(0xFFE8F1FF)) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -228,24 +236,21 @@ fun UnlockScreen(
     }
 
     if (confirmNone) {
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { confirmNone = false },
-            title = { Text("Remove the vault lock?") },
-            text = { Text("The app will not ask for a PIN, fingerprint, or phone lock. Anyone who opens the app can read the vault.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmNone = false
-                    if (repository.enableNoAuthentication()) {
-                        method = UnlockMethod.NONE
-                        message = null
-                    } else {
-                        message = "Could not remove the lock."
-                    }
-                }) { Text("Remove lock") }
+            title = "Remove the vault lock?",
+            text = "The app will not ask for a PIN, fingerprint, or phone lock. Anyone who opens the app can read the vault.",
+            confirmText = "Remove lock",
+            onConfirm = {
+                confirmNone = false
+                if (repository.enableNoAuthentication()) {
+                    method = UnlockMethod.NONE
+                    message = null
+                } else {
+                    message = "Could not remove the lock."
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmNone = false }) { Text("Cancel") }
-            },
+            onDismiss = { confirmNone = false },
         )
     }
 }

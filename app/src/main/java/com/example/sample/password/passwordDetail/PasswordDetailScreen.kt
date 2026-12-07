@@ -34,18 +34,18 @@ import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.sample.common.AppMessages
+import com.example.sample.common.VaultAlertDialog
 import com.example.sample.common.ErrorState
 import com.example.sample.common.LoadingState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.sample.common.VaultSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.example.sample.navigation.SetTopBar
@@ -155,7 +155,7 @@ fun PasswordDetailScreen(
             }
         }
 
-        SnackbarHost(
+        VaultSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
@@ -163,28 +163,19 @@ fun PasswordDetailScreen(
 
     // Delete confirmation
     if (showDeleteDialog) {
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            icon = {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
+            icon = Icons.Default.Delete,
+            iconTint = MaterialTheme.colorScheme.error,
+            title = "Delete Password?",
+            text = "This action cannot be undone.",
+            confirmText = "Delete",
+            confirmColor = MaterialTheme.colorScheme.error,
+            onConfirm = {
+                viewModel.onDeletePassword(passwordId)
+                showDeleteDialog = false
             },
-            title = { Text("Delete Password?") },
-            text = { Text("This action cannot be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.onDeletePassword(passwordId)
-                    showDeleteDialog = false
-                }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
-            },
+            onDismiss = { showDeleteDialog = false },
         )
     }
 }
@@ -244,12 +235,14 @@ private fun PasswordDetailContent(
         Spacer(Modifier.height(4.dp))
 
         // ── Fields ───────────────────────────────────────────────────────────
-        DetailFieldCard(
-            icon = Icons.Default.Person,
-            label = "Username",
-            value = password.username,
-            onCopy = { onCopyToClipboard(password.username, "Username") },
-        )
+        if (password.username.isNotBlank()) {
+            DetailFieldCard(
+                icon = Icons.Default.Person,
+                label = "Username",
+                value = password.username,
+                onCopy = { onCopyToClipboard(password.username, "Username") },
+            )
+        }
 
         // Password field with visibility toggle
         Card(

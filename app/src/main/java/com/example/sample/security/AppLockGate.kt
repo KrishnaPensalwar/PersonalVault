@@ -2,6 +2,7 @@ package com.example.sample.security
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -29,6 +30,7 @@ fun AppLockGate(lockReady: Boolean = true,content: @Composable () -> Unit) {
     val viewModel: AppLockViewModel = koinViewModel()
     val installState: InstallState = koinInject()
     val state by viewModel.lockState.collectAsStateWithLifecycle()
+    val sessionOpen by VaultSession.open.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     var welcomeSeen by remember { mutableStateOf(installState.welcomeSeen()) }
 
@@ -42,6 +44,10 @@ fun AppLockGate(lockReady: Boolean = true,content: @Composable () -> Unit) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    LaunchedEffect(sessionOpen) {
+        if (!sessionOpen) viewModel.onVaultKeyMissing()
+    }
+
     if (!lockReady) {
         return
     }
@@ -51,7 +57,7 @@ fun AppLockGate(lockReady: Boolean = true,content: @Composable () -> Unit) {
             installState.markWelcomeSeen()
             welcomeSeen = true
         }
-    } else if (state is LockScreenState.Unlocked) {
+    } else if (state is LockScreenState.Unlocked && sessionOpen) {
         content()
     } else {
         LockScreen(viewModel)

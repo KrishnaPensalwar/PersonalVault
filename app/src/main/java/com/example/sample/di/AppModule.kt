@@ -26,6 +26,7 @@ import com.example.sample.security.ChangePinViewModel
 import com.example.sample.security.BiometricAvailabilityChecker
 import com.example.sample.security.BiometricAvailabilityCheckerImpl
 import com.example.sample.security.VaultMigrator
+import com.example.sample.security.VaultWiper
 import com.example.sample.security.VaultSession
 import com.example.sample.security.data.AppLockRepository
 import com.example.sample.security.data.AppLockRepositoryImpl
@@ -87,6 +88,8 @@ val appModule = module {
             filesDir = context.filesDir,
         )
     }
+
+    single { VaultWiper(androidContext(), get()) }
 
     single<AppLockRepository> {
         val migrator = get<VaultMigrator>()

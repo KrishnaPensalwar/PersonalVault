@@ -94,13 +94,15 @@ fun PasswordCard(
                     Spacer(Modifier.width(8.dp))
                     CategoryPill(password.category)
                 }
-                Text(
-                    text = password.username,
-                    color = Color(0xFF5C6578),
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (password.username.isNotBlank()) {
+                    Text(
+                        text = password.username,
+                        color = Color(0xFF5C6578),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (password.websiteUrl.isNotBlank()) {
                         Icon(

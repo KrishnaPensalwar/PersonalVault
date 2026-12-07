@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -31,8 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.sample.common.VaultSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -56,6 +55,7 @@ import com.example.sample.navigation.SetTopBar
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.filled.FamilyRestroom
 import com.example.sample.common.EmptyState
+import com.example.sample.common.VaultAlertDialog
 import com.example.sample.common.ErrorState
 import com.example.sample.common.LoadingState
 import com.example.sample.family.FamilyMemberCard
@@ -248,7 +248,7 @@ fun FamilyScreen(viewModel: FamilyViewModel = koinViewModel()) {
             Icon(Icons.Default.Add, contentDescription = "Add member")
         }
 
-        SnackbarHost(
+        VaultSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
@@ -296,54 +296,40 @@ fun FamilyScreen(viewModel: FamilyViewModel = koinViewModel()) {
     // ── Delete confirmation ───────────────────────────────────────────────────
 
     pendingDeleteMember?.let { member ->
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { pendingDeleteMember = null },
-            icon = {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = null,
-                    tint = Heart,
-                )
+            icon = Icons.Default.Delete,
+            iconTint = Heart,
+            title = "Delete Member?",
+            text = "All documents belonging to ${member.name} will also be deleted. " +
+                    "This action cannot be undone.",
+            confirmText = "Delete",
+            confirmColor = Heart,
+            onConfirm = {
+                viewModel.deleteMember(member.id)
+                pendingDeleteMember = null
             },
-            title = { Text("Delete Member?") },
-            text = {
-                Text(
-                    "All documents belonging to ${member.name} will also be deleted. " +
-                            "This action cannot be undone."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteMember(member.id)
-                    pendingDeleteMember = null
-                }) {
-                    Text("Delete", color = Heart)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteMember = null }) { Text("Cancel") }
-            },
+            onDismiss = { pendingDeleteMember = null },
         )
     }
 
     if (showDiscardMember) {
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { showDiscardMember = false },
-            title = { Text("Discard member?") },
-            text = { Text("Name and relationship will not be saved.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDiscardMember = false
-                    memberFormDirty = false
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        showSheet = false
-                        editingMember = null
-                    }
-                }) { Text("Discard", color = Heart) }
+            title = "Discard member?",
+            text = "Name and relationship will not be saved.",
+            confirmText = "Discard",
+            confirmColor = Heart,
+            onConfirm = {
+                showDiscardMember = false
+                memberFormDirty = false
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    showSheet = false
+                    editingMember = null
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { showDiscardMember = false }) { Text("Keep editing") }
-            },
+            dismissText = "Keep editing",
+            onDismiss = { showDiscardMember = false },
         )
     }
 }

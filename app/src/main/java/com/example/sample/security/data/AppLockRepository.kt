@@ -72,6 +72,14 @@ interface AppLockRepository {
 
     /** Wraps the current data key with a new PIN. Used when switching back to a PIN. */
     fun wrapCurrentKeyWithPin(pin: String, recoveryQuestionId: Int, recoveryAnswer: String): Boolean
+
+    /** Minutes in the background before the vault locks again. 0 locks on the next open. */
+    fun autoLockMinutes(): Int
+
+    fun setAutoLockMinutes(minutes: Int)
+
+    /** Drops the PIN, recovery, and device-lock wraps so the next launch asks how to unlock. */
+    fun wipeLock()
 }
 
 enum class UnlockMethod { UNSET, PIN, DEVICE, NONE }

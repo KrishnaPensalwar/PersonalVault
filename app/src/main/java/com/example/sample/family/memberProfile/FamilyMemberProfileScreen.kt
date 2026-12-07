@@ -1,9 +1,5 @@
 package com.example.sample.family.memberProfile
 
-import android.Manifest
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -26,22 +22,19 @@ import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import com.example.sample.common.AppMessages
 import com.example.sample.common.EmptyState
+import com.example.sample.common.VaultAlertDialog
 import com.example.sample.common.ErrorState
 import com.example.sample.common.LoadingState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.sample.common.VaultSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import com.example.sample.navigation.SetTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,36 +47,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.sample.family.MemberInfoCard
 import com.example.sample.navigation.Destinations
 import com.example.sample.navigation.LocalBackStack
-import com.example.sample.storage.documentsListingScreen.DocumentSaveBottomSheet
-import com.example.sample.storage.SelectedDocument
 import com.example.sample.storage.StorageDocumentCard
-import com.example.sample.storage.copyDocumentToInternalStorage
-import com.example.sample.storage.documentsListingScreen.VaultSource
-import com.example.sample.storage.writeTextDocument
 import com.example.sample.storage.data.VaultDocumentEntity
-import com.example.sample.storage.getDocumentInfo
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import java.io.File
-import java.util.UUID
 
 private val Navy = Color(0xFF1B2559)
 private val Page = Color(0xFFF4F6FB)
 private val Heart = Color(0xFFE11D48)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FamilyMemberProfileScreen(
     memberId: String,
@@ -91,37 +73,10 @@ fun FamilyMemberProfileScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val backStack = LocalBackStack.current
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Document picker state
-    var selectedDocument by remember { mutableStateOf<SelectedDocument?>(null) }
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    var editableName by remember { mutableStateOf("") }
-    var showDocBottomSheet by remember { mutableStateOf(false) }
-    var showDiscardDialog by remember { mutableStateOf(false) }
-    var isConfirmedToDismiss by remember { mutableStateOf(false) }
-    var source by remember { mutableStateOf(VaultSource.Upload) }
-    var noteBody by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("") }
-    var customCategory by remember { mutableStateOf("") }
-    var pendingScanUri by remember { mutableStateOf<Uri?>(null) }
-
-    // Delete document confirmation
     var pendingDeleteDocId by remember { mutableStateOf<String?>(null) }
-
-    val docSheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { newValue ->
-            if (newValue == SheetValue.Hidden && !isConfirmedToDismiss) {
-                showDiscardDialog = true
-                false
-            } else {
-                true
-            }
-        }
-    )
 
     LaunchedEffect(memberId) {
         viewModel.loadMember(memberId)
@@ -138,50 +93,6 @@ fun FamilyMemberProfileScreen(
                 is MemberProfileEvent.DocumentDeleted -> snackbarHostState.showSnackbar("Document deleted")
                 is MemberProfileEvent.Error -> snackbarHostState.showSnackbar(event.message)
             }
-        }
-    }
-
-    fun resolvedCategory(): String =
-        if (selectedCategory == "Other") customCategory.trim() else selectedCategory.trim()
-
-    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val uri = pendingScanUri
-        if (saved && uri != null) {
-            val name = "Scan_${System.currentTimeMillis()}.jpg"
-            val length = runCatching {
-                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
-            }.getOrNull() ?: 0L
-            selectedUri = uri
-            selectedDocument = SelectedDocument(uri.toString(), length, name, "image/jpeg")
-            editableName = name
-            source = VaultSource.Scan
-        }
-    }
-
-    fun launchScan() {
-        val scans = File(context.cacheDir, "scans").apply { mkdirs() }
-        val file = File(scans, "scan_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        pendingScanUri = uri
-        takePicture.launch(uri)
-    }
-
-    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchScan()
-        else scope.launch { snackbarHostState.showSnackbar("Camera permission needed to scan") }
-    }
-
-    val documentPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            val docInfo = getDocumentInfo(context, it)
-            selectedDocument = docInfo
-            selectedUri = it
-            editableName = docInfo.fileName
-            source = VaultSource.Upload
-            isConfirmedToDismiss = false
-            showDocBottomSheet = true
         }
     }
 
@@ -222,17 +133,7 @@ fun FamilyMemberProfileScreen(
         }
 
         FloatingActionButton(
-            onClick = {
-                selectedUri = null
-                selectedDocument = null
-                editableName = ""
-                source = VaultSource.Upload
-                noteBody = ""
-                selectedCategory = ""
-                customCategory = ""
-                isConfirmedToDismiss = false
-                showDocBottomSheet = true
-            },
+            onClick = { backStack.add(Destinations.AddDocument(familyMemberId = memberId)) },
             containerColor = Navy,
             contentColor = Color.White,
             shape = CircleShape,
@@ -243,143 +144,28 @@ fun FamilyMemberProfileScreen(
             Icon(Icons.Default.Add, contentDescription = "Add document")
         }
 
-        SnackbarHost(
+        VaultSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
-        )
-    }
-
-    // ── Document save bottom sheet ────────────────────────────────────────────
-
-    if (showDocBottomSheet) {
-        DocumentSaveBottomSheet(
-            sheetState = docSheetState,
-            selectedDocument = selectedDocument,
-            selectedUri = selectedUri,
-            editableName = editableName,
-            category = selectedCategory,
-            customCategory = customCategory,
-            onCustomCategoryChange = { customCategory = it },
-            onCategoryChange = { selectedCategory = it },
-            source = source,
-            noteBody = noteBody,
-            onNoteChange = { noteBody = it },
-            onNameChange = { editableName = it },
-            onPickFile = {
-                source = VaultSource.Upload
-                documentPicker.launch(arrayOf("*/*"))
-            },
-            onScan = {
-                source = VaultSource.Scan
-                cameraPermission.launch(Manifest.permission.CAMERA)
-            },
-            onSelectNote = {
-                source = VaultSource.Note
-                selectedUri = null
-                selectedDocument = null
-                if (editableName.isBlank()) editableName = "Secure Note"
-            },
-            onDismissRequest = {
-                if (!isConfirmedToDismiss) showDiscardDialog = true
-            },
-            onSave = {
-                val category = resolvedCategory()
-                when (source) {
-                    VaultSource.Note -> {
-                        val text = noteBody.trim()
-                        if (text.isNotEmpty()) {
-                            viewModel.saveDocument(
-                                VaultDocumentEntity(
-                                    id = UUID.randomUUID().toString(),
-                                    name = editableName.ifBlank { "Secure Note" },
-                                    relativePath = writeTextDocument(context, text),
-                                    mimeType = "text/plain",
-                                    sizeBytes = text.toByteArray().size.toLong(),
-                                    familyMemberId = memberId,
-                                    category = category,
-                                )
-                            )
-                        }
-                    }
-                    else -> {
-                        val uri = selectedUri
-                        val doc = selectedDocument
-                        if (uri != null && doc != null) {
-                            viewModel.saveDocument(
-                                VaultDocumentEntity(
-                                    id = UUID.randomUUID().toString(),
-                                    name = editableName.ifBlank { doc.fileName },
-                                    relativePath = copyDocumentToInternalStorage(context, uri),
-                                    mimeType = doc.mimeType,
-                                    sizeBytes = doc.size ?: 0L,
-                                    familyMemberId = memberId,
-                                    category = category,
-                                )
-                            )
-                        }
-                    }
-                }
-                isConfirmedToDismiss = true
-                scope.launch {
-                    docSheetState.hide()
-                }.invokeOnCompletion {
-                    showDocBottomSheet = false
-                    selectedUri = null
-                    selectedDocument = null
-                }
-            }
-        )
-    }
-
-    // ── Discard document dialog ───────────────────────────────────────────────
-
-    if (showDiscardDialog) {
-        AlertDialog(
-            onDismissRequest = { showDiscardDialog = false },
-            title = { Text("Discard Document?") },
-            text = { Text("Are you sure you want to discard this document? It won't be saved.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDiscardDialog = false
-                    isConfirmedToDismiss = true
-                    scope.launch { docSheetState.hide() }.invokeOnCompletion {
-                        showDocBottomSheet = false
-                        selectedUri = null
-                        selectedDocument = null
-                    }
-                }) { Text("Discard") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) { Text("Cancel") }
-            }
         )
     }
 
     // ── Delete document confirmation ──────────────────────────────────────────
 
     pendingDeleteDocId?.let { id ->
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { pendingDeleteDocId = null },
-            icon = {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = null,
-                    tint = Heart,
-                )
+            icon = Icons.Default.Delete,
+            iconTint = Heart,
+            title = "Delete Document?",
+            text = "This action cannot be undone.",
+            confirmText = "Delete",
+            confirmColor = Heart,
+            onConfirm = {
+                viewModel.deleteDocument(id)
+                pendingDeleteDocId = null
             },
-            title = { Text("Delete Document?") },
-            text = { Text("This action cannot be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteDocument(id)
-                    pendingDeleteDocId = null
-                }) {
-                    Text("Delete", color = Heart)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteDocId = null }) { Text("Cancel") }
-            },
+            onDismiss = { pendingDeleteDocId = null },
         )
     }
 }

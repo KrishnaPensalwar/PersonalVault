@@ -44,15 +44,22 @@ class AndroidDekKeystore {
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
-            .setUserAuthenticationRequired(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !biometricOnly) {
+            builder.setUserAuthenticationRequired(true)
             builder.setUserAuthenticationParameters(
                 0,
                 KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
             )
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            builder.setUserAuthenticationRequired(true)
             builder.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
+        } else if (!biometricOnly && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // Pre-30 BiometricPrompt cannot bind a CryptoObject to a device credential.
+            // Key works only while the device is unlocked; the system prompt still gates the app.
+            builder.setUserAuthenticationRequired(false)
+            builder.setUnlockedDeviceRequired(true)
         } else {
+            builder.setUserAuthenticationRequired(true)
             @Suppress("DEPRECATION")
             builder.setUserAuthenticationValidityDurationSeconds(-1)
         }

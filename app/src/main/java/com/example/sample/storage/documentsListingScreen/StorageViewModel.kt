@@ -41,7 +41,7 @@ class StorageViewModel(
                     )
                 }
             }
-            StorageUiState.Success(filtered) as StorageUiState
+            StorageUiState.Success(documents = filtered, allDocuments = docs) as StorageUiState
         }
             .catch { throwable ->
                 emit(StorageUiState.Error(throwable.message ?: "Failed to load documents"))

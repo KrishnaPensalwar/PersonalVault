@@ -68,10 +68,14 @@ private class FakeAppLockRepository : AppLockRepository {
     override fun enableNoAuthentication() = false
     override fun prepareDeviceLock() = false
     override fun wrapCurrentKeyWithPin(pin: String, recoveryQuestionId: Int, recoveryAnswer: String) = false
+    override fun autoLockMinutes() = 5
+    override fun setAutoLockMinutes(minutes: Int) = Unit
+    override fun wipeLock() = Unit
 }
 
 private class FakeBiometricAvailabilityChecker(var available: Boolean) : BiometricAvailabilityChecker {
-    override fun isAvailable() = available
+    override fun status() = if (available) DeviceAuthStatus.BIOMETRIC else DeviceAuthStatus.NONE_ENROLLED
+    override fun enrollIntent() = android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)
 }
 
 class AppLockViewModelTest {
@@ -130,6 +134,8 @@ class AppLockViewModelTest {
 
         viewModel.onPinEntrySubmit("123456")
 
+        assertEquals(LockScreenState.PinSuccess, viewModel.lockState.value)
+        viewModel.onPinSuccessFinished()
         assertEquals(LockScreenState.Unlocked, viewModel.lockState.value)
     }
 

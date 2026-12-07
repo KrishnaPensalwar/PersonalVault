@@ -76,52 +76,8 @@ internal fun StorageChip(label: String, selected: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-internal fun UsageCard(documents: List<VaultDocumentEntity>) {
-    val used = documents.sumOf { it.sizeBytes }
-    val fraction = (used.toFloat() / QuotaBytes).coerceIn(0f, 1f)
-    Surface(shape = RoundedCornerShape(20.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFE8EEFF)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Default.Storage, contentDescription = null, tint = Color(0xFF3D5AFE))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Vault Storage", color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Zero-Knowledge Encrypted", color = Muted, fontSize = 12.sp)
-                }
-                Text("${formatGb(used)} / 15 GB", color = Navy, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            }
-            Spacer(Modifier.height(12.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xFFE8ECF4)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .height(8.dp)
-                        .background(Color(0xFF3D5AFE)),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("${(fraction * 100).toInt()}% used", color = Muted, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
 internal fun RecordsHeader(count: Int, sortAz: Boolean, onToggleSort: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Encrypted Records", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Navy)
         Spacer(Modifier.size(8.dp))
         Text(

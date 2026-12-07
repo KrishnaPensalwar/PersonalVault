@@ -22,17 +22,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import com.example.sample.common.AppMessages
+import com.example.sample.common.VaultAlertDialog
 import com.example.sample.common.ErrorState
 import com.example.sample.common.LoadingState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.sample.common.VaultSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.example.sample.navigation.SetTopBar
@@ -58,6 +58,7 @@ import com.example.sample.storage.data.VaultDocumentEntity
 import com.example.sample.storage.documentsListingScreen.CategoryRow
 import com.example.sample.storage.documentsListingScreen.OtherCategory
 import com.example.sample.storage.documentsListingScreen.SaveCategories
+import com.example.sample.storage.formatFileSize
 import com.example.sample.storage.loadDocumentPreview
 import com.example.sample.storage.overwriteTextDocument
 import com.example.sample.storage.readTextDocument
@@ -103,12 +104,17 @@ fun DocumentDetailScreen(
                     DocumentDetailContent(
                         doc = state.document,
                         onUpdateName = { newName, category, sizeBytes ->
+                            val current = state.document
+                            val nameChanged = newName != current.name
+                            val categoryChanged = category != current.category
+                            val message = when {
+                                sizeBytes != null -> "Note updated"
+                                nameChanged && categoryChanged -> "Document updated"
+                                categoryChanged -> "Category updated"
+                                else -> "Document name updated"
+                            }
                             viewModel.updateDocumentName(id, newName, category, sizeBytes, onSuccess = {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        if (sizeBytes != null) "Note updated" else "Document name updated successfully",
-                                    )
-                                }
+                                scope.launch { snackbarHostState.showSnackbar(message) }
                             })
                         },
                         onDelete = {
@@ -127,7 +133,7 @@ fun DocumentDetailScreen(
             }
         }
 
-        SnackbarHost(
+        VaultSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
@@ -275,7 +281,7 @@ private fun DocumentDetailContent(
 
             Spacer(Modifier.height(16.dp))
 
-            DocumentDetailRow("Size", "%.2f KB".format((doc.sizeBytes) / 1024.0))
+            DocumentDetailRow("Size", formatFileSize(doc.sizeBytes))
 
             Spacer(Modifier.height(24.dp))
 
@@ -293,7 +299,7 @@ private fun DocumentDetailContent(
                     }
                 },
                 enabled = canSave,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
             ) {
                 Text(if (isNote || categoryChanged) "Save" else "Update Name")
             }
@@ -301,25 +307,16 @@ private fun DocumentDetailContent(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            title = { Text("Discard Changes?") },
-            text = { Text("You have unsaved changes. Are you sure you want to go back?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDiscardDialog = false
-                        onBack()
-                    }
-                ) {
-                    Text("Discard")
-                }
+            title = "Discard Changes?",
+            text = "You have unsaved changes. Are you sure you want to go back?",
+            confirmText = "Discard",
+            onConfirm = {
+                showDiscardDialog = false
+                onBack()
             },
-            dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { showDiscardDialog = false },
         )
     }
 
@@ -358,21 +355,13 @@ fun DeleteConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    VaultAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete Document") },
-        text = { Text("Are you sure you want to delete this document? This action cannot be undone.") },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm
-            ) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
+        title = "Delete Document",
+        text = "Are you sure you want to delete this document? This action cannot be undone.",
+        confirmText = "Delete",
+        confirmColor = MaterialTheme.colorScheme.error,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

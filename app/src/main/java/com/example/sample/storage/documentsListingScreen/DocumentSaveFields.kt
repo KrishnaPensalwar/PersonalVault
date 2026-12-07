@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +47,7 @@ internal fun SheetBody(
     noteBody: String,
     onNoteChange: (String) -> Unit,
     preview: Bitmap?,
+    fileName: String = "",
     onScan: () -> Unit,
     onPickFile: () -> Unit,
 ) {
@@ -67,14 +69,33 @@ internal fun SheetBody(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(110.dp)
+            .height(if (preview != null) 280.dp else 140.dp)
             .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFF4F6FB))
             .border(1.dp, Color(0xFFD5DBE7), RoundedCornerShape(16.dp))
             .clickable(onClick = if (source == VaultSource.Scan) onScan else onPickFile),
         contentAlignment = Alignment.Center,
     ) {
         if (preview != null) {
-            Image(preview.asImageBitmap(), "Document preview", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    preview.asImageBitmap(),
+                    "Document preview",
+                    Modifier.weight(1f).fillMaxWidth(),
+                    contentScale = ContentScale.Fit,
+                )
+                if (fileName.isNotBlank()) {
+                    Text(
+                        fileName,
+                        color = Navy,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(

@@ -85,10 +85,20 @@ fun SetupRecoveryQuestionScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(VaultBackground).imePadding()) {
-        VaultHeader("Setup Recovery Question", onBack)
+    Column(Modifier
+        .fillMaxSize()
+        .background(VaultBackground)
+        .imePadding()) {
+        VaultHeader(
+            "Setup Recovery Question",
+            onBack,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SecurityHero(
@@ -104,7 +114,9 @@ fun SetupRecoveryQuestionScreen(
                         value = question.text,
                         onValueChange = {},
                         readOnly = true,
-                        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
                         shape = RoundedCornerShape(12.dp),
                     )
@@ -213,7 +225,9 @@ fun SetupRecoveryQuestionScreen(
     }
         if (saving) {
             Box(
-                Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.72f)),
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.72f)),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(color = VaultNavy)

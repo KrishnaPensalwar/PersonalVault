@@ -17,6 +17,7 @@ internal fun saveCurrentDocument(
     category: String,
     selectedUri: Uri?,
     selectedDocument: SelectedDocument?,
+    familyMemberId: String? = null,
 ): Boolean {
     if (source == VaultSource.Note) {
         val text = noteBody.trim()
@@ -29,6 +30,7 @@ internal fun saveCurrentDocument(
                 mimeType = "text/plain",
                 sizeBytes = text.toByteArray().size.toLong(),
                 category = category,
+                familyMemberId = familyMemberId,
             ),
         )
         return true
@@ -43,6 +45,7 @@ internal fun saveCurrentDocument(
             mimeType = doc.mimeType,
             sizeBytes = doc.size ?: 0L,
             category = category,
+            familyMemberId = familyMemberId,
         ),
     )
     return true

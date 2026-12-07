@@ -114,11 +114,15 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
+                .padding(WindowInsets.statusBars.asPaddingValues())
+                .padding(WindowInsets.navigationBars.asPaddingValues()),
+        ) {
+        Column(
+            Modifier
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 22.dp)
-                .padding(WindowInsets.statusBars.asPaddingValues())
-                .padding(WindowInsets.navigationBars.asPaddingValues())
-                .padding(top = 28.dp, bottom = 16.dp),
+                .padding(top = 28.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Image(
@@ -170,7 +174,14 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
             WelcomeCard(Icons.Default.Groups, "Family and personal records", "Keep passwords and documents for you and family members in one vault.")
             Spacer(Modifier.height(12.dp))
             WelcomeCard(Icons.Default.Bolt, "Offline", "The vault works without a network. Backup of the database and vault files is turned off.")
-            Spacer(Modifier.height(22.dp))
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp)
+                .padding(top = 8.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Button(
                 onClick = onGetStarted,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -199,6 +210,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
         }
     }
 }

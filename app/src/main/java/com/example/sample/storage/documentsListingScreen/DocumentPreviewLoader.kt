@@ -11,7 +11,7 @@ import androidx.core.net.toUri
 fun loadDocumentPreviewFromUri(
     context: Context,
     uri: String,
-    mimeType: String?,
+    mimeType: String?=null,
 ): Bitmap? {
     return try {
         when {

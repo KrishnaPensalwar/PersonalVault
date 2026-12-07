@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import com.example.sample.common.AppMessages
+import com.example.sample.common.VaultAlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,8 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.example.sample.common.VaultSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -154,7 +154,7 @@ fun PasswordFormScreen(
                 value = formState.title,
                 onValueChange = viewModel::onTitleChanged,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("e.g. Work, Cloud, Bank", color = Muted) },
+                placeholder = { Text("e.g. Laptop, Watch, Bank", color = Muted) },
                 leadingIcon = {
                     Icon(
                         Icons.Default.Public,
@@ -172,7 +172,7 @@ fun PasswordFormScreen(
             FieldLabel("Category")
             CategoryChips(selected = formState.category, onSelected = viewModel::onCategoryChanged)
 
-            FieldLabel("Username or Email", required = true)
+            FieldLabel("Username or Email")
             OutlinedTextField(
                 value = formState.username,
                 onValueChange = viewModel::onUsernameChanged,
@@ -184,12 +184,10 @@ fun PasswordFormScreen(
                         tint = Muted
                     )
                 },
-                isError = formState.usernameError != null,
-                supportingText = formState.usernameError?.let { { Text(it) } },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = fieldColors,
-                placeholder = { Text("Enter Username", color = Muted) })
+                placeholder = { Text("Optional. Leave blank for a device", color = Muted) })
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FieldLabel("Password", required = true, modifier = Modifier.weight(1f))
@@ -237,7 +235,7 @@ fun PasswordFormScreen(
             )
 //            if (false) StrengthMeter(formState.password)
 
-            FieldLabel("Website URL")
+            FieldLabel("Website URL (optional)")
             OutlinedTextField(
                 value = formState.websiteUrl,
                 onValueChange = viewModel::onWebsiteUrlChanged,
@@ -246,7 +244,7 @@ fun PasswordFormScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = fieldColors,
-                placeholder = { Text("Enter Url", color = Muted) }
+                placeholder = { Text("Optional", color = Muted) }
 
             )
 
@@ -286,7 +284,7 @@ fun PasswordFormScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(96.dp),
-                        placeholder = { Text("Optional notes", color = Muted) },
+                        placeholder = { Text("What's this for?", color = Muted) },
                         shape = RoundedCornerShape(12.dp),
                         colors = notesFieldColors,
                     )
@@ -364,34 +362,29 @@ fun PasswordFormScreen(
             Spacer(Modifier.height(12.dp))
         }
 
-        SnackbarHost(
+        VaultSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 
     if (showLeaveDialog) {
-        AlertDialog(
+        VaultAlertDialog(
             onDismissRequest = { showLeaveDialog = false },
-            title = { Text(if (formState.isEditMode) "Discard changes?" else "Discard entry?") },
-            text = {
-                Text(
-                    if (formState.isEditMode) {
-                        "Updates are not saved yet."
-                    } else {
-                        "This password is not saved yet."
-                    },
-                )
+            title = if (formState.isEditMode) "Discard changes?" else "Discard entry?",
+            text = if (formState.isEditMode) {
+                "Updates are not saved yet."
+            } else {
+                "This password is not saved yet."
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    showLeaveDialog = false
-                    leave()
-                }) { Text("Leave", color = Color(0xFFE11D48)) }
+            confirmText = "Leave",
+            confirmColor = Color(0xFFE11D48),
+            onConfirm = {
+                showLeaveDialog = false
+                leave()
             },
-            dismissButton = {
-                TextButton(onClick = { showLeaveDialog = false }) { Text("Stay") }
-            },
+            dismissText = "Stay",
+            onDismiss = { showLeaveDialog = false },
         )
     }
 }

@@ -14,13 +14,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.sample.security.AppLockViewModel
+import com.example.sample.security.BiometricAvailabilityChecker
 import com.example.sample.security.LockScreenState
+import org.koin.compose.koinInject
 
 @Composable
-fun LockScreen(viewModel: AppLockViewModel) {
+fun LockScreen(
+    viewModel: AppLockViewModel,
+    biometric: BiometricAvailabilityChecker = koinInject(),
+) {
     val state by viewModel.lockState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val openDeviceLockSettings = {
+        context.startActivity(biometric.enrollIntent())
+    }
 
     Column(
         modifier = Modifier
@@ -39,6 +49,8 @@ fun LockScreen(viewModel: AppLockViewModel) {
                     cipher = viewModel.biometricUnlockCipher(),
                     enroll = false,
                     allowDeviceCredential = viewModel.allowsDeviceCredential(),
+                    credentialOnly = viewModel.deviceCredentialOnly(),
+                    onSetupLock = openDeviceLockSettings,
                     onAuthorized = viewModel::onBiometricUnlock,
                     onError = viewModel::onBiometricFailed,
                 )
@@ -47,7 +59,9 @@ fun LockScreen(viewModel: AppLockViewModel) {
                     cipher = viewModel.biometricEnrollCipher(),
                     enroll = true,
                     allowDeviceCredential = viewModel.allowsDeviceCredential(),
+                    credentialOnly = viewModel.deviceCredentialOnly(),
                     dismissOnCancel = true,
+                    onSetupLock = openDeviceLockSettings,
                     onAuthorized = viewModel::onBiometricEnroll,
                     onCancel = { viewModel.onBiometricFailed("Device lock was cancelled.") },
                     onError = viewModel::onBiometricFailed,
@@ -59,6 +73,10 @@ fun LockScreen(viewModel: AppLockViewModel) {
                     checking = current.checking,
                     onSubmit = viewModel::onPinEntrySubmit,
                     onForgotPin = viewModel::onForgotPinClicked,
+                )
+
+                LockScreenState.PinSuccess -> PinSuccessScreen(
+                    onFinished = viewModel::onPinSuccessFinished,
                 )
 
                 is LockScreenState.PinSetup -> PinSetupFlow(
@@ -81,7 +99,10 @@ fun LockScreen(viewModel: AppLockViewModel) {
 
                 is LockScreenState.ChooseUnlock -> ChooseUnlockScreen(
                     error = current.error,
-                    onDevice = viewModel::onChooseDevice,
+                    onDevice = {
+                        if (viewModel.needsDeviceLockSetup()) openDeviceLockSettings()
+                        viewModel.onChooseDevice()
+                    },
                     onPin = viewModel::onChoosePin,
                     onNone = viewModel::onChooseNone,
                 )

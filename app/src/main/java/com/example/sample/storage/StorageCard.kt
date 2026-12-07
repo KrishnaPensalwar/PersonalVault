@@ -115,6 +115,17 @@ fun StorageDocumentCard(
             Spacer(Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                document.category.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        text = it,
+                        color = Ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.background(Color(0xFFDCE5F1), RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
                 Text(
                     text = document.name,
                     color = Ink,
@@ -130,11 +141,11 @@ fun StorageDocumentCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = Muted, modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Private", color = Muted, fontSize = 12.sp)
-                }
+//                Row(verticalAlignment = Alignment.CenterVertically) {
+//                    Icon(Icons.Default.Lock, contentDescription = null, tint = Muted, modifier = Modifier.size(12.dp))
+//                    Spacer(Modifier.width(4.dp))
+//                    Text("Private", color = Muted, fontSize = 12.sp)
+//                }
             }
 
             if (onEditClick != null) {
@@ -165,9 +176,8 @@ private fun fileKind(mime: String?): FileKind {
 
 private fun metaLine(document: VaultDocumentEntity): String {
     val size = formatFileSize(document.sizeBytes)
-    val category = document.category.takeIf { it.isNotBlank() }
     val whenLabel = "Updated ${relativeTime(document.createdAt)}"
-    return listOfNotNull(size, category, whenLabel).joinToString(" • ")
+    return listOfNotNull(size, whenLabel).joinToString(" • ")
 }
 
 private fun relativeTime(createdAt: Long): String {
@@ -240,7 +250,7 @@ private fun renderFirstPdfPage(file: File): Bitmap? {
     }
 }
 
-private fun formatFileSize(bytes: Long): String {
+fun formatFileSize(bytes: Long): String {
     return when {
         bytes < 1024L -> "$bytes B"
         bytes < 1024L * 1024L ->

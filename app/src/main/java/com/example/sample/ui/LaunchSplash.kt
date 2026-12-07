@@ -195,7 +195,7 @@ fun LaunchSplash(onFinished: () -> Unit) {
                 color = Title,
                 fontSize = 58.sp,
                 fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.SansSerif,
+                fontFamily = FontFamily.Cursive,
                 modifier = Modifier.graphicsLayer {
                     scaleX = 0.8f + 0.2f * title.value
                     scaleY = scaleX
@@ -230,7 +230,6 @@ fun LaunchSplash(onFinished: () -> Unit) {
                 color = Color(0xFF526B91),
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Medium,
-                fontFamily = FontFamily.Cursive,
                 modifier = Modifier.graphicsLayer {
                     scaleX = 0.85f + 0.15f * tagline.value
                     scaleY = scaleX

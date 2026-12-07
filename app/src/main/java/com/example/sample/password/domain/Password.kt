@@ -42,5 +42,6 @@ val PasswordFormCategories = listOf(
     "Personal",
     "Finance",
     "Entertainment",
+    "Devices",
     "Other",
 )

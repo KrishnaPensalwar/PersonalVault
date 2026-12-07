@@ -71,7 +71,7 @@ class PasswordFormViewModel(
         _formState.update {
             it.copy(
                 username = value,
-                usernameError = if (value.isBlank()) "Username is required" else null,
+                usernameError = null,
             )
         }
     }
@@ -97,7 +97,7 @@ class PasswordFormViewModel(
         // Validate
         val updated = state.copy(
             titleError = if (state.title.isBlank()) "Title is required" else null,
-            usernameError = if (state.username.isBlank()) "Username is required" else null,
+            usernameError = null,
             passwordError = if (state.password.isBlank()) "Password is required" else null,
         )
         _formState.update { updated }
